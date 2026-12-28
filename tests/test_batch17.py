@@ -20,6 +20,17 @@ class Batch17(unittest.TestCase):
         with zipfile.ZipFile(target,"w",zipfile.ZIP_DEFLATED) as z:
             for n,b in data.items():z.writestr(n,b)
         return target
+    def test_run_directory_unique_at_frozen_clock(self):
+        from q1 import desktop
+        import datetime
+        instant=datetime.datetime(2026,1,1,tzinfo=datetime.timezone.utc)
+        with patch("q1.publication.datetime.datetime") as clock:
+            clock.now.return_value=instant
+            dirs=[desktop.new_run(self.root) for _ in range(32)]
+        self.assertEqual(len(set(dirs)),32)
+        self.assertTrue(all(d.is_dir() and d.name.startswith("20260101T000000000000Z-") for d in dirs))
+        (dirs[0]/"preserve").write_bytes(b"existing")
+        self.assertEqual((dirs[0]/"preserve").read_bytes(),b"existing")
     def test_atomic_publication_no_overwrite(self):
         stage=self.root/"stage";stage.write_bytes(b"new")
         out=self.root/"out";out.write_bytes(b"existing")

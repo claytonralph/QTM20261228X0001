@@ -1,15 +1,14 @@
 """Small Windows-first console operator. All inputs are handled as Python values, not shell text."""
-import datetime
 from pathlib import Path
 from . import campaign,recovery_cli
+from .publication import new_run
 
 def main():
     root=Path.cwd()/"Q1-OUTPUT"
     print("Q1 recovery | physical entropy release LOCKED | natural background only")
     print("1) Paired synthetic practice  2) F4 signal pilot (10 min)  3) Quiet control (10 min)  4) Read-only USB inventory  5) Mic check (15 s)")
     choice=input("Choose 1-5: ").strip()
-    run=root/datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    run.mkdir(parents=True,exist_ok=False)
+    run=new_run(root)
     if choice=="1":print(recovery_cli.practice(run));return 0
     if choice=="4":
         r=recovery_cli.usb_inventory();recovery_cli.write(run/"SOEKS-DISCOVERY.json",r);print(r);return 0 if r["status"]!="unavailable" else 2

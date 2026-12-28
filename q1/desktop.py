@@ -1,11 +1,9 @@
 """Windows-first standalone operator UI; no generator, key export, or release path."""
 from pathlib import Path
-import datetime,json,threading,queue
+import json,threading,queue
 from . import __version__,campaign,scientific,recovery_cli,acoustic,calibration,fingerprint,microphones,intelligence,dual
 
-def new_run(root):
-    p=Path(root)/datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-    p.mkdir(parents=True,exist_ok=False);return p
+from .publication import new_run
 
 class Controller:
     """Headless-testable operator boundary."""
