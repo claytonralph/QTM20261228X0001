@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "q1-entropy"
-version = "0.3.1.dev17+recovery.1"
+version = "0.3.2.dev18+recovery.1"
 description = "Q1: scientific entropy acquisition, analysis, conditioning and distribution. LABORATORY USE ONLY."
 readme = "README.md"
 requires-python = ">=3.10"

@@ -2,11 +2,11 @@
 ; Compile only after the standalone application smoke test passed.
 #define AppName "Q1 Acoustic Studio"
 #define AppExe "Q1-Acoustic-Studio.exe"
-#define BuildVersion "0.3.1.18"
+#define BuildVersion "0.3.2.18"
 [Setup]
 AppId={{BA862F5C-7278-40B4-8DAA-B56EE23E0E7A}
 AppName={#AppName}
-AppVersion=0.3.1-dev17+recovery.1 (B18)
+AppVersion=0.3.2-dev18+recovery.1 (B18)
 AppPublisher=VTM Labs
 VersionInfoVersion={#BuildVersion}
 VersionInfoDescription=VTM Labs EVA-GENESIS QUANTUM Q1 Acoustic Studio Setup

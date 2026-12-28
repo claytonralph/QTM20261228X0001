@@ -167,7 +167,7 @@ def acquire(out,role,setup,seconds=600,fs=48000,detector="SOEKS-F4",device=None,
                   settings=settings,
                   capture_status="complete",physical_credit_bits=0,notice=NOTICE,capture_id=capture_id,started_utc=started,completed_utc=utc(),input_device=getattr(d,"input_identity",None) if d else None,callback_clock=callback_clock,**plan)
         (tmp/"metadata.json").write_bytes(obj_bytes(meta));(tmp/"summary.json").write_bytes(obj_bytes(s))
-        (tmp/"SHA256SUMS.txt").write_text("".join(f"{sha((tmp/n).read_bytes())}  {n}\n" for n in sorted(files-{"SHA256SUMS.txt"})),encoding="ascii")
+        (tmp/"SHA256SUMS.txt").write_bytes("".join(f"{sha((tmp/n).read_bytes())}  {n}\n" for n in sorted(files-{"SHA256SUMS.txt"})).encode("ascii"))
         stage=tmp/"archive.zip"
         with zipfile.ZipFile(stage,"w",compression=zipfile.ZIP_DEFLATED) as z:
             for n in sorted(files):z.write(tmp/n,n)
@@ -228,7 +228,7 @@ def load_verified(path,include_spectral=False):
     with tempfile.TemporaryDirectory() as d:
         p=Path(d)/"capture.q1ev";p.write_bytes(data["capture.q1ev"]);h,ev=storage.read_events(str(p),max_events=100000)
     if h.get("read_warning") or h.get("clock_frequency_hz")!=fs or h.get("simulated") is not sim or h.get("exposure_samples")!=total or h.get("timestamp_origin")!="audio-sample-clock" or h.get("serial")!=m["input_identity"] or h.get("model")!=m["detector"]:raise ValueError("Event header mismatch")
-    if "capture_binding" in h or m.get("version")=="0.3.1.dev17+recovery.1":
+    if "capture_binding" in h or m.get("version") in {"0.3.1.dev17+recovery.1","0.3.2.dev18+recovery.1"}:
         binding=h.get("capture_binding")
         expected=dict(version=m.get("version"),input_device=m.get("input_device"),callback_clock=m.get("callback_clock"))
         if not equivalent(binding,expected):raise ValueError("Input/clock metadata binding mismatch")

@@ -18,4 +18,4 @@ from .platform import Mode, ModeError, Platform
 from .pool import InsufficientEntropy, Pool
 from .storage import read_events, writer
 
-__version__ = "0.3.1.dev17+recovery.1"
+__version__ = "0.3.2.dev18+recovery.1"

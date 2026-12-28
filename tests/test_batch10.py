@@ -14,7 +14,7 @@ class Batch10Campaign(unittest.TestCase):
     def capture(self,name,role="signal",seed=9,seconds=30):
         p=self.d/name;campaign.acquire(p,role,"pilot01",seconds,16000,practice=True,seed=seed);return p
     def test_batch09_compatibility(self):
-        p=Path(__file__).parent.parent/"evidence"/"preflight"/"practice"/"SIMULATED-signal.zip"
+        p=Path(__file__).parent/"fixtures"/"b09-simulated-signal.zip"
         m,s=campaign.verify(p);self.assertEqual(m["version"],"0.2.3.dev9+recovery.1");self.assertGreater(s["candidates"],0)
     def test_new_identity_and_binding(self):
         p=self.capture("s.zip");m,s,ev,h=campaign.load_verified(p)

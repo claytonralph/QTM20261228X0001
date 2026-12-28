@@ -47,6 +47,25 @@ class Batch17(unittest.TestCase):
         progress=[];quality=[];phase=[]
         p=self.root/"p.zip";campaign.acquire(p,"signal","test",1.1,16000,practice=True,progress=lambda n,t:progress.append((n,t)),telemetry=quality.append,phase=phase.append)
         self.assertEqual(phase,["listening","saving"]);self.assertEqual(progress[-1],(17600,17600));self.assertEqual(quality[-1]["samples"],17600)
+    def test_canonical_manifest_no_platform_newlines(self):
+        # A Windows text writer translates LF to CRLF. The archive requires
+        # exact portable bytes and must never use write_text for its manifest.
+        orig=Path.write_text
+        def forbid_manifest_text(path,*args,**kwargs):
+            if path.name=="SHA256SUMS.txt":raise AssertionError("Manifest must be binary")
+            return orig(path,*args,**kwargs)
+        with patch.object(Path,"write_text",forbid_manifest_text):
+            p=self.practice()
+        with zipfile.ZipFile(p) as z:
+            data={n:z.read(n) for n in z.namelist()}
+        manifest=data["SHA256SUMS.txt"]
+        self.assertNotIn(b"\r",manifest)
+        self.assertEqual(manifest,b"".join((campaign.sha(data[n])+"  "+n+"\n").encode("ascii") for n in sorted(data.keys()-{"SHA256SUMS.txt"})))
+        data["SHA256SUMS.txt"]=manifest.replace(b"\n",b"\r\n")
+        dest=self.root/"crlf.zip"
+        with zipfile.ZipFile(dest,"w") as z:
+            for n,b in data.items():z.writestr(n,b)
+        with self.assertRaisesRegex(ValueError,"SHA256 mismatch"):campaign.verify(dest)
     def test_metadata_binding_tamper(self):
         p=self.practice()
         def edit(data):
