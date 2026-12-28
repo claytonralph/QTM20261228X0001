@@ -1,0 +1,78 @@
+name: Q1 Windows x64 standalone and installer
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Require authorised application-only repository
+        run: |
+          if ('${{ github.repository }}' -ne 'claytonralph/QTM20261228X0001') { throw 'Unexpected build repository.' }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Dependencies, wheel, installed tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force windows-release | Out-Null
+          python -m pip install .[audio] pyinstaller
+          if ($LASTEXITCODE -ne 0) { throw 'Python dependency installation failed' }
+          python -m pip freeze | Out-File -Encoding utf8 windows-release/dependencies.txt
+          python -m pip check
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency conflicts' }
+          python -I -c "import q1,sys,struct; assert sys.platform=='win32' and struct.calcsize('P')==8; print(sys.version,q1.__version__,q1.__file__)"
+          if ($LASTEXITCODE -ne 0) { throw 'Wrong platform or installed module' }
+          python -I -m unittest discover -s tests -p 'test_*.py' -v 2>&1 | Tee-Object -FilePath windows-release/native-tests.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Native installed tests failed' }
+      - name: Build and verify standalone Windows PE
+        run: |
+          python tools/build_windows.py
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged application test failed' }
+          Copy-Item windows-build/packaging-smoke.txt windows-release/standalone-smoke.txt
+          Copy-Item windows-build/windows-pe.txt windows-release/windows-pe.txt
+      - name: Compile graphical installer
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) { throw 'Inno Setup 6 unavailable on runner' }
+          & $iscc installer/Q1-Acoustic-Studio.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
+      - name: Install, launch from shortcut target, uninstall
+        run: |
+          & tools/qualify_installer.ps1
+      - name: Capture release checksums
+        run: |
+          $commit = git rev-parse HEAD
+          "Source commit: $commit" | Set-Content windows-release/source-commit.txt
+          Get-ChildItem windows-release -File | Sort-Object Name | ForEach-Object {
+            "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
+          } | Set-Content -Encoding ascii windows-release/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Q1-Windows-x64-installer-B18
+          path: windows-release/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve failed-build diagnostics without installer binary
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Q1-Windows-B18-diagnostics
+          path: |
+            windows-release/*.txt
+            windows-release/*.log
+            windows-build/packaging-smoke.txt
+          if-no-files-found: ignore
+          retention-days: 7
